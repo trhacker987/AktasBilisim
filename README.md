@@ -1,11 +1,4 @@
-# AKTAŞ BİLİŞİM
-
-YKS Dijital Koçluk Uygulaması
-
-## Özellikler
-- TYT ve AYT takip
-- Deneme analizi
-- Net hesaplama
-- Günlük çalışma programı
-- Konu takip sistemi
-- Çevrimdışı çalışma
+# AKTAŞ BİLİŞİM YKS PRO
+Android YKS takip ve dijital koçluk uygulaması.
+Çevrimdışı kayıt, net hesaplama, deneme takibi,
+çalışma programı, konu takibi, analiz ve yedekleme.

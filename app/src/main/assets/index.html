@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Aktaş Bilişim YKS Pro</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#edf3ff;font-family:Arial,sans-serif;padding-bottom:85px}
+header{padding:22px 18px;background:#111d32;border-bottom:1px solid #263c5d;position:sticky;top:0;z-index:3}
+.brand{font-size:12px;color:#60a5fa;letter-spacing:2px;font-weight:bold}
+h1{font-size:23px;margin:8px 0 3px}
+.sub{color:#9aabc4;font-size:12px}
+main{padding:16px;max-width:750px;margin:auto}
+h2{font-size:19px;margin:12px 0}
+h3{font-size:15px}
+.card{background:#14233a;border:1px solid #273e60;border-radius:16px;padding:16px;margin-bottom:13px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{font-size:25px;font-weight:bold;margin-top:8px}
+.muted{color:#9aabc4;font-size:12px}
+.blue{color:#60a5fa}
+.green{color:#34d399}
+input,select,textarea{width:100%;padding:12px;border-radius:9px;border:1px solid #344b6c;background:#0c1729;color:white;margin:6px 0 12px;font-size:14px}
+button{border:0;background:#2563eb;color:white;border-radius:10px;padding:12px 15px;font-weight:bold;margin:4px 2px;cursor:pointer}
+button.secondary{background:#263c59}
+button.danger{background:#a83245}
+button.full{width:100%}
+nav{position:fixed;bottom:0;left:0;right:0;background:#111d32;border-top:1px solid #273e60;display:flex;overflow-x:auto;z-index:5}
+nav button{flex:1;min-width:68px;padding:12px 4px;background:transparent;color:#aabbd3;font-size:10px}
+nav button.active{color:#60a5fa;background:#1b3151}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item{border-bottom:1px solid #293e5b;padding:12px 0}
+.item:last-child{border:0}
+.progress{height:8px;background:#293e5b;border-radius:10px;overflow:hidden}
+.progress div{height:100%;background:#3b82f6}
+canvas{width:100%;height:180px}
+label{font-size:12px;color:#aabbd3}
+small{color:#91a4c1}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">AKTAŞ BİLİŞİM</div>
+ <h1>YKS PRO <span class="blue">●</span></h1>
+ <div class="sub">Dijital koçluk ve başarı takip sistemi</div>
+</header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const $=id=>document.getElementById(id);
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+let exams=read('exams',[]),tasks=read('tasks',[]),topics=read('topics',[]);
+let target=read('target',50000),active='home',timer=null,seconds=0;
+const tabs=[
+ ['home','⌂','Ana sayfa'],['net','∑','Netler'],['exams','▤','Denemeler'],
+ ['tasks','✓','Program'],['topics','▣','Konular'],['stats','▥','Analiz'],['settings','⚙','Ayarlar']
+];
+function total(e){return Math.round((e.d||0)-(e.y||0)/4)*100/100}
+function nav(){
+ $('nav').innerHTML=tabs.map(t=>`<button class="${active===t[0]?'active':''}" onclick="go('${t[0]}')">${t[1]}<br>${t[2]}</button>`).join('');
+}
+function go(t){active=t;render()}
+function card(label,value,icon){return `<div class="card"><div class="muted">${icon} ${label}</div><div class="metric">${value}</div></div>`}
+function render(){
+ nav();
+ let app=$('app');
+ if(active==='home'){
+ let last=exams[0],avg=exams.length?(exams.reduce((s,e)=>s+e.net,0)/exams.length).toFixed(2):'0';
+ let done=tasks.filter(t=>t.done).length;
+ app.innerHTML=`<h2>Hoş geldin 👋</h2><p class="muted">Hedefine giden yolu bugün de yönet.</p>
+ <div class="cards">${card('Hedef sıralama',Number(target).toLocaleString('tr-TR'),'🎯')}${card('Deneme sayısı',exams.length,'📝')}${card('Son deneme',last?last.net:'—','📈')}${card('Görev tamamlandı',done+'/'+tasks.length,'✓')}</div>
+ <div class="card"><div class="row"><h3>Çalışma programı</h3><span class="blue">${done}/${tasks.length}</span></div><div class="progress"><div style="width:${tasks.length?done/tasks.length*100:0}%"></div></div></div>
+ <div class="card"><h3>Son denemeler</h3>${exams.slice(0,3).map(e=>`<div class="item row"><span>${e.name}<br><small>${e.date}</small></span><b class="blue">${e.net} net</b></div>`).join('')||'<p class="muted">Henüz deneme kaydı yok.</p>'}</div>
+ <div class="card"><h3>Hızlı erişim</h3><button onclick="go('net')">Net hesapla</button><button onclick="go('exams')">Deneme ekle</button><button onclick="go('tasks')">Görevlerim</button></div>`;
+ }
+ if(active==='net'){
+ app.innerHTML=`<h2>Net hesaplama</h2><p class="muted">4 yanlış 1 doğruyu götürür.</p>
+ <div class="card"><label>Ders</label><select id="subject"><option>TYT Türkçe</option><option>TYT Sosyal</option><option>TYT Matematik</option><option>TYT Fen</option><option>AYT Matematik</option><option>AYT Fizik</option><option>AYT Kimya</option><option>AYT Biyoloji</option><option>AYT Edebiyat</option><option>AYT Tarih</option><option>AYT Coğrafya</option></select>
+ <label>Doğru</label><input id="correct" type="number" min="0" value="0">
+ <label>Yanlış</label><input id="wrong" type="number" min="0" value="0">
+ <label>Boş</label><input id="blank" type="number" min="0" value="0">
+ <button class="full" onclick="calc()">Neti hesapla</button><h2 id="result" class="blue"></h2></div>`;
+ }
+ if(active==='exams'){
+ app.innerHTML=`<h2>Deneme kayıtları</h2><div class="card"><label>Deneme adı</label><input id="ename" placeholder="Örn. 3D TYT 1"><label>Tarih</label><input id="edate" type="date" value="${new Date().toISOString().slice(0,10)}"><label>Toplam net</label><input id="enet" type="number" step=".25" placeholder="Örn. 55.75"><button class="full" onclick="addExam()">Denemeyi kaydet</button></div><div class="card"><h3>Geçmiş</h3>${exams.map((e,i)=>`<div class="item row"><span>${e.name}<br><small>${e.date}</small></span><b class="blue">${e.net}</b><button class="danger" onclick="delExam(${i})">Sil</button></div>`).join('')||'<p class="muted">Kayıt bulunmuyor.</p>'}</div>`;
+ }
+ if(active==='tasks'){
+ app.innerHTML=`<h2>Çalışma programı</h2><div class="card"><label>Görev</label><input id="taskname" placeholder="Örn. TYT matematik problemler"><label>Süre (dakika)</label><input id="tasktime" type="number" value="60"><button class="full" onclick="addTask()">Görev ekle</button></div><div class="card"><h3>Görevlerim</h3>${tasks.map((t,i)=>`<div class="item row"><span><input style="width:auto;margin:0" type="checkbox" ${t.done?'checked':''} onchange="toggleTask(${i})"> ${t.name}<br><small>${t.time} dakika</small></span><button class="danger" onclick="delTask(${i})">Sil</button></div>`).join('')||'<p class="muted">Henüz görev eklemedin.</p>'}</div><div class="card"><h3>Çalışma kronometresi</h3><div class="metric blue" id="clock">00:00:00</div><button onclick="startTimer()">Başlat</button><button class="secondary" onclick="pauseTimer()">Duraklat</button><button class="danger" onclick="resetTimer()">Sıfırla</button></div>`;
+ }
+ if(active==='topics'){
+ app.innerHTML=`<h2>Konu takip sistemi</h2><div class="card"><label>Ders ve konu</label><input id="topicname" placeholder="Örn. Matematik - Problemler"><label>Durum</label><select id="topicstatus"><option>Başlanmadı</option><option>Çalışılıyor</option><option>Tamamlandı</option><option>Tekrar gerekli</option></select><button class="full" onclick="addTopic()">Konu ekle</button></div><div class="card"><h3>Konularım</h3>${topics.map((t,i)=>`<div class="item"><div class="row"><b>${t.name}</b><button class="danger" onclick="delTopic(${i})">Sil</button></div><select onchange="topicStatus(${i},this.value)">${['Başlanmadı','Çalışılıyor','Tamamlandı','Tekrar gerekli'].map(s=>`<option ${t.status===s?'selected':''}>${s}</option>`).join('')}</select></div>`).join('')||'<p class="muted">Henüz konu eklemedin.</p>'}</div>`;
+ }
+ if(active==='stats'){
+ let avg=exams.length?(exams.reduce((s,e)=>s+e.net,0)/exams.length).toFixed(2):0;
+ app.innerHTML=`<h2>Performans analizi</h2><div class="cards">${card('Deneme ortalaması',avg,'📊')}${card('En yüksek net',exams.length?Math.max(...exams.map(e=>e.net)):'—','🏆')}</div><div class="card"><h3>Net gelişimi</h3><canvas id="chart" width="600" height="240"></canvas><p class="muted">Kayıtlı denemelerin sırasına göre net değişimi.</p></div><div class="card"><h3>Çalışma durumu</h3><p>Toplam görev: ${tasks.length}</p><p>Tamamlanan: ${tasks.filter(t=>t.done).length}</p><p>Takip edilen konu: ${topics.length}</p></div>`;
+ setTimeout(drawChart,50);
+ }
+ if(active==='settings'){
+ app.innerHTML=`<h2>Ayarlar ve yedekleme</h2><div class="card"><label>Hedef sıralaman</label><input id="targetInput" type="number" value="${target}"><button class="full" onclick="setTarget()">Hedefi kaydet</button></div><div class="card"><h3>Veri yedekleme</h3><p class="muted">Deneme, görev ve konu verilerini JSON dosyası olarak dışa aktarabilirsin.</p><button onclick="backup()">Yedeği indir</button><label>Yedek dosyasını geri yükle</label><input type="file" id="restoreFile" accept=".json"><button onclick="restore()">Yedeği yükle</button></div><div class="card"><h3>Uygulama hakkında</h3><b>AKTAŞ BİLİŞİM YKS PRO</b><p class="muted">Sürüm 1.0 · Çevrimdışı çalışma</p><button class="danger" onclick="clearAll()">Bütün verileri sil</button></div>`;
+ }
+}
+function calc(){
+ let d=+($('correct').value||0),y=+($('wrong').value||0),b=+($('blank').value||0);
+ let n=Math.round((d-y/4)*100)/100;
+ $('result').innerText='Net: '+n;
+}
+function addExam(){
+ let name=$('ename').value.trim(),date=$('edate').value,net=+$('enet').value;
+ if(!name||!date||!Number.isFinite(net)){alert('Bilgileri kontrol et.');return}
+ exams.unshift({name,date,net});save('exams',exams);render();
+}
+function delExam(i){if(confirm('Deneme silinsin mi?')){exams.splice(i,1);save('exams',exams);render()}}
+function addTask(){
+ let name=$('taskname').value.trim(),time=+$('tasktime').value;
+ if(!name||time<=0){alert('Görev ve süre gir.');return}
+ tasks.push({name,time,done:false});save('tasks',tasks);render();
+}
+function toggleTask(i){tasks[i].done=!tasks[i].done;save('tasks',tasks);render()}
+function delTask(i){tasks.splice(i,1);save('tasks',tasks);render()}
+function addTopic(){
+ let name=$('topicname').value.trim(),status=$('topicstatus').value;
+ if(!name){alert('Konu adı gir.');return}
+ topics.push({name,status});save('topics',topics);render();
+}
+function topicStatus(i,s){topics[i].status=s;save('topics',topics)}
+function delTopic(i){topics.splice(i,1);save('topics',topics);render()}
+function setTarget(){target=+$('targetInput').value;if(target<=0){alert('Geçerli hedef gir.');return}save('target',target);render()}
+function startTimer(){if(timer)return;timer=setInterval(()=>{seconds++;let h=String(Math.floor(seconds/3600)).padStart(2,'0'),m=String(Math.floor(seconds%3600/60)).padStart(2,'0'),s=String(seconds%60).padStart(2,'0');let c=$('clock');if(c)c.innerText=`${h}:${m}:${s}`},1000)}
+function pauseTimer(){clearInterval(timer);timer=null}
+function resetTimer(){pauseTimer();seconds=0;let c=$('clock');if(c)c.innerText='00:00:00'}
+function backup(){
+ let data={exams,tasks,topics,target};
+ let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+ let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='AktasBilisim_Yedek.json';a.click();URL.revokeObjectURL(a.href);
+}
+function restore(){
+ let f=$('restoreFile').files[0];if(!f){alert('Önce yedek seç.');return}
+ let r=new FileReader();r.onload=()=>{try{let d=JSON.parse(r.result);exams=d.exams||[];tasks=d.tasks||[];topics=d.topics||[];target=d.target||50000;save('exams',exams);save('tasks',tasks);save('topics',topics);save('target',target);render();alert('Yedek yüklendi.')}catch(e){alert('Yedek dosyası geçersiz.')}};r.readAsText(f);
+}
+function clearAll(){if(confirm('Bütün kayıtların silinecek. Emin misin?')){['exams','tasks','topics','target'].forEach(k=>localStorage.removeItem(k));exams=[];tasks=[];topics=[];target=50000;render()}}
+function drawChart(){
+ let c=$('chart');if(!c)return;
+ let ctx=c.getContext('2d'),w=c.width,h=c.height;
+ ctx.clearRect(0,0,w,h);ctx.strokeStyle='#344b6c';ctx.fillStyle='#9aabc4';ctx.font='16px Arial';
+ for(let i=0;i<5;i++){let y=20+i*(h-45)/4;ctx.beginPath();ctx.moveTo(35,y);ctx.lineTo(w-10,y);ctx.stroke()}
+ if(!exams.length){ctx.fillText('Henüz veri yok',220,120);return}
+ let vals=[...exams].reverse().map(e=>e.net),max=Math.max(10,...vals)*1.15;
+ ctx.strokeStyle='#60a5fa';ctx.lineWidth=4;ctx.beginPath();
+ vals.forEach((v,i)=>{let x=40+(w-60)*(vals.length===1?.5:i/(vals.length-1)),y=h-25-v/max*(h-55);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);ctx.fillStyle='#60a5fa';ctx.fillRect(x-4,y-4,8,8)});
+ ctx.stroke();
+}
+render();
+</script>
+</body>
+</html>
